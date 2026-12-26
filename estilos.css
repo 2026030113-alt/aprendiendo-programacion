@@ -1,0 +1,100 @@
+
+  body {
+    margin: 0;
+    background-color: #f5f7fb;
+    font-family: Arial, sans-serif;
+    color: #1e293b;
+}
+header {
+    background-color: white;
+padding: 20px;
+display: flex;
+flex-direction: row;
+align-items: center;
+justify-content: space-between;
+
+}
+header a {
+    text-decoration: none;
+    color:rgb(0, 0, 0);
+    padding: 10px;
+    transition: 1s;
+}
+header a:hover {
+    background-color: lightblue;
+    border-radius: 7px;
+    transition: 1s;
+}
+p {
+    color:black;
+    background-color: #eef2f7;
+    padding: 10px;
+    margin: 12px;
+    border-radius: 8px;
+}
+h1 {
+    color:rgb(0, 0, 0);
+    background-color: #f5f7fb;
+    padding: 20px;
+    margin: 15px;
+  
+}
+button {
+    color: rgb(0, 0, 0);
+    background-color: rgb(114, 112, 112);
+    border-radius: 25px;
+    transition: 0.5s;
+
+}
+button:hover {
+    color: rgb(255, 255, 253);
+    background-color: rgb(52, 51, 51);
+}
+
+.target div > p {
+    color: rgb(0, 0, 0);
+}
+.target div + p {
+    color: rgb(0, 0, 0);
+}
+#titulo-principal {
+    color: rgb(23, 5, 23);
+}
+.tarjetas {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    gap: 20px;
+}
+.tarjetas > div {
+    background-color: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgb(0, 0, 0, 0.1);
+    transition: 0.3s;
+    max-width: 320px;
+}
+.tarjetas > div:hover {
+transform: translateY(-7px);
+box-shadow: 0 2px 8px rgb(0, 0, 0, 0.5);
+
+}
+.contenido {
+    width: 90%;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+@media (max-width: 600px) {
+
+.tarjetas {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+}
+.tarjetas > div {
+    flex: none;
+    width: 85%;
+    max-width: 600px;
+}
+}

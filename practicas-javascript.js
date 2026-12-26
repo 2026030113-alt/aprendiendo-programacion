@@ -566,3 +566,377 @@ mostrarProductos();
 
 // Estadisticas finales
 mostrarEstadisticas();
+// ==========================================
+// STUDENTFLOW - APP COMPLETA EN JS
+// ==========================================
+
+// 1. DATOS INICIALES - Si no hay nada guardado, empezamos con esto
+let tareas = JSON.parse(localStorage.getItem("tareasStudentFlow")) || [
+    { id: 1, titulo: "Estudiar para examen de mate", materia: "Matemáticas", prioridad: "alta", fecha: "2026-12-22", completada: false },
+    { id: 2, titulo: "Hacer ensayo de historia", materia: "Historia", prioridad: "media", fecha: "2026-12-23", completada: false },
+    { id: 3, titulo: "Programar proyecto StudentFlow", materia: "Programación", prioridad: "alta", fecha: "2026-12-20", completada: true },
+];
+
+let filtroActual = "todas";
+let busquedaActual = "";
+let materiaActual = "todas";
+
+// 2. SELECCIONAR ELEMENTOS DEL HTML
+const formTarea = document.getElementById("form-tarea");
+const inputTitulo = document.getElementById("input-titulo");
+const selectMateria = document.getElementById("select-materia");
+const selectPrioridad = document.getElementById("select-prioridad");
+const inputFecha = document.getElementById("input-fecha");
+const listaTareasDOM = document.getElementById("lista-tareas");
+const inputBusqueda = document.getElementById("input-busqueda");
+const contadorTotal = document.getElementById("contador-total");
+const contadorCompletadas = document.getElementById("contador-completadas");
+const contadorPendientes = document.getElementById("contador-pendientes");
+const barraProgreso = document.getElementById("barra-progreso");
+const textoProgreso = document.getElementById("texto-progreso");
+const mensajeVacio = document.getElementById("mensaje-vacio");
+const botonesFiltro = document.querySelectorAll(".btn-filtro");
+
+// 3. FUNCIONES DE GUARDADO - LocalStorage
+function guardarEnLocalStorage() {
+    localStorage.setItem("tareasStudentFlow", JSON.stringify(tareas));
+}
+
+function generarId() {
+    if (tareas.length === 0) return 1;
+    let maxId = 0;
+    for (let i = 0; i < tareas.length; i++) {
+        if (tareas[i].id > maxId) {
+            maxId = tareas[i].id;
+        }
+    }
+    return maxId + 1;
+}
+
+// 4. VALIDACIONES - Aquí entra la ciberseguridad básica
+function validarTitulo(titulo) {
+    if (!titulo || titulo.trim() === "") {
+        alert("Ey, tienes que escribir una tarea");
+        return false;
+    }
+    if (titulo.length > 100) {
+        alert("La tarea es muy larga, máximo 100 caracteres");
+        return false;
+    }
+    if (titulo.includes("<") || titulo.includes(">") || titulo.includes("script")) {
+        alert("No puedes usar < > o script, eso es intento de hackeo");
+        return false;
+    }
+    return true;
+}
+
+function validarFecha(fecha) {
+    if (!fecha) {
+        alert("Elige una fecha");
+        return false;
+    }
+    return true;
+}
+
+function tareaYaExiste(titulo) {
+    for (let i = 0; i < tareas.length; i++) {
+        if (tareas[i].titulo.toLowerCase() === titulo.toLowerCase().trim()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// 5. AGREGAR TAREA
+function agregarTarea(evento) {
+    evento.preventDefault();
+
+    let titulo = inputTitulo.value.trim();
+    let materia = selectMateria.value;
+    let prioridad = selectPrioridad.value;
+    let fecha = inputFecha.value;
+
+    if (!validarTitulo(titulo)) return;
+    if (!validarFecha(fecha)) return;
+
+    if (tareaYaExiste(titulo)) {
+        alert("Esa tarea ya existe, wey");
+        return;
+    }
+
+    let nuevaTarea = {
+        id: generarId(),
+        titulo: titulo,
+        materia: materia,
+        prioridad: prioridad,
+        fecha: fecha,
+        completada: false,
+        creadaEn: new Date().toISOString()
+    };
+
+    tareas.push(nuevaTarea);
+    guardarEnLocalStorage();
+    renderizarTareas();
+    actualizarEstadisticas();
+    formTarea.reset();
+    inputTitulo.focus();
+}
+
+// 6. ELIMINAR TAREA
+function eliminarTarea(id) {
+    let confirmacion = confirm("¿Seguro que quieres borrar esta tarea?");
+    if (!confirmacion) return;
+
+    let nuevasTareas = [];
+    for (let i = 0; i < tareas.length; i++) {
+        if (tareas[i].id !== id) {
+            nuevasTareas.push(tareas[i]);
+        }
+    }
+    tareas = nuevasTareas;
+    guardarEnLocalStorage();
+    renderizarTareas();
+    actualizarEstadisticas();
+}
+
+// 7. MARCAR COMO COMPLETADA
+function toggleCompletada(id) {
+    for (let i = 0; i < tareas.length; i++) {
+        if (tareas[i].id === id) {
+            tareas[i].completada = !tareas[i].completada;
+            break;
+        }
+    }
+    guardarEnLocalStorage();
+    renderizarTareas();
+    actualizarEstadisticas();
+
+    let tareasCompletas = contarCompletadas();
+    if (tareasCompletas === tareas.length && tareas.length > 0) {
+        setTimeout(() => {
+            alert("¡Buen trabajo! Terminaste todas tus tareas 🎉");
+        }, 300);
+    }
+}
+
+// 8. EDITAR TAREA
+function editarTarea(id) {
+    let tareaEncontrada = null;
+    for (let i = 0; i < tareas.length; i++) {
+        if (tareas[i].id === id) {
+            tareaEncontrada = tareas[i];
+            break;
+        }
+    }
+    if (!tareaEncontrada) return;
+
+    let nuevoTitulo = prompt("Edita tu tarea:", tareaEncontrada.titulo);
+    if (nuevoTitulo === null) return;
+    if (!validarTitulo(nuevoTitulo)) return;
+
+    tareaEncontrada.titulo = nuevoTitulo.trim();
+    guardarEnLocalStorage();
+    renderizarTareas();
+}
+
+// 9. BUSCAR TAREA - El ejercicio que acabas de hacer
+function buscarTarea(lista, nombreBuscado) {
+    let encontrada = false;
+    for (let i = 0; i < lista.length; i++) {
+        if (lista[i].titulo === nombreBuscado) {
+            encontrada = true;
+            break;
+        }
+    }
+    return encontrada;
+}
+
+// 10. FILTRAR TAREAS
+function filtrarTareas() {
+    let resultado = [];
+
+    for (let i = 0; i < tareas.length; i++) {
+        let tarea = tareas[i];
+        let pasaFiltro = true;
+
+        // Filtro por estado
+        if (filtroActual === "pendientes" && tarea.completada === true) {
+            pasaFiltro = false;
+        }
+        if (filtroActual === "completadas" && tarea.completada === false) {
+            pasaFiltro = false;
+        }
+
+        // Filtro por búsqueda
+        if (busquedaActual !== "") {
+            let tituloMinus = tarea.titulo.toLowerCase();
+            let busquedaMinus = busquedaActual.toLowerCase();
+            if (!tituloMinus.includes(busquedaMinus)) {
+                pasaFiltro = false;
+            }
+        }
+
+        // Filtro por materia
+        if (materiaActual !== "todas" && tarea.materia !== materiaActual) {
+            pasaFiltro = false;
+        }
+
+        if (pasaFiltro) {
+            resultado.push(tarea);
+        }
+    }
+    return resultado;
+}
+
+// 11. CONTADORES Y ESTADÍSTICAS
+function contarCompletadas() {
+    let contador = 0;
+    for (let i = 0; i < tareas.length; i++) {
+        if (tareas[i].completada === true) {
+            contador++;
+        }
+    }
+    return contador;
+}
+
+function actualizarEstadisticas() {
+    let total = tareas.length;
+    let completadas = contarCompletadas();
+    let pendientes = total - completadas;
+    let porcentaje = 0;
+
+    if (total > 0) {
+        porcentaje = Math.round((completadas / total) * 100);
+    }
+
+    contadorTotal.textContent = total;
+    contadorCompletadas.textContent = completadas;
+    contadorPendientes.textContent = pendientes;
+    barraProgreso.style.width = porcentaje + "%";
+    textoProgreso.textContent = porcentaje + "% completado";
+
+    if (porcentaje === 100 && total > 0) {
+        barraProgreso.style.backgroundColor = "#22c55e";
+    } else if (porcentaje >= 50) {
+        barraProgreso.style.backgroundColor = "#f59e0b";
+    } else {
+        barraProgreso.style.backgroundColor = "#3b82f6";
+    }
+}
+
+// 12. RENDERIZAR - Crear el HTML desde JS
+function crearHTMLTarea(tarea) {
+    let claseCompletada = tarea.completada ? "completada" : "";
+    let clasePrioridad = "prioridad-" + tarea.prioridad;
+    let iconoPrioridad = "";
+    let textoBoton = "";
+
+    if (tarea.prioridad === "alta") iconoPrioridad = "🔴";
+    if (tarea.prioridad === "media") iconoPrioridad = "🟡";
+    if (tarea.prioridad === "baja") iconoPrioridad = "🟢";
+
+    if (tarea.completada) textoBoton = "↩️ Desmarcar";
+    else textoBoton = "✅ Completar";
+
+    let fechaFormateada = new Date(tarea.fecha + "T00:00:00").toLocaleDateString("es-MX", {
+        weekday: "short",
+        day: "numeric",
+        month: "short"
+    });
+
+    let estaVencida = false;
+    let hoy = new Date().toISOString().split("T")[0];
+    if (tarea.fecha < hoy && !tarea.completada) {
+        estaVencida = true;
+    }
+    let claseVencida = estaVencida ? "vencida" : "";
+
+    return `
+        <div class="tarjeta-tarea ${claseCompletada} ${claseVencida}" data-id="${tarea.id}">
+            <div class="tarea-header">
+                <span class="materia">${tarea.materia}</span>
+                <span class="prioridad ${clasePrioridad}">${iconoPrioridad} ${tarea.prioridad}</span>
+            </div>
+            <h3>${tarea.titulo}</h3>
+            <p class="fecha">📅 ${fechaFormateada} ${estaVencida ? "⚠️ VENCIDA" : ""}</p>
+            <div class="acciones">
+                <button onclick="toggleCompletada(${tarea.id})">${textoBoton}</button>
+                <button onclick="editarTarea(${tarea.id})">✏️ Editar</button>
+                <button onclick="eliminarTarea(${tarea.id})" class="btn-eliminar">🗑️ Borrar</button>
+            </div>
+        </div>
+    `;
+}
+
+function renderizarTareas() {
+    let tareasFiltradas = filtrarTareas();
+    listaTareasDOM.innerHTML = "";
+
+    if (tareasFiltradas.length === 0) {
+        mensajeVacio.style.display = "block";
+        if (tareas.length === 0) {
+            mensajeVacio.textContent = "No tienes tareas. ¡Agrega tu primera tarea! 🚀";
+        } else {
+            mensajeVacio.textContent = "No hay tareas con ese filtro 🔍";
+        }
+        return;
+    }
+
+    mensajeVacio.style.display = "none";
+
+    // Ordenar: primero pendientes, luego completadas, luego por fecha
+    tareasFiltradas.sort((a, b) => {
+        if (a.completada !== b.completada) {
+            return a.completada ? 1 : -1;
+        }
+        return new Date(a.fecha) - new Date(b.fecha);
+    });
+
+    for (let i = 0; i < tareasFiltradas.length; i++) {
+        listaTareasDOM.innerHTML += crearHTMLTarea(tareasFiltradas[i]);
+    }
+}
+
+// 13. EVENTOS
+formTarea.addEventListener("submit", agregarTarea);
+
+inputBusqueda.addEventListener("input", (e) => {
+    busquedaActual = e.target.value;
+    renderizarTareas();
+});
+
+for (let i = 0; i < botonesFiltro.length; i++) {
+    botonesFiltro[i].addEventListener("click", (e) => {
+        for (let j = 0; j < botonesFiltro.length; j++) {
+            botonesFiltro[j].classList.remove("activo");
+        }
+        e.target.classList.add("activo");
+        filtroActual = e.target.dataset.filtro;
+        renderizarTareas();
+    });
+}
+
+// 14. BORRAR TODO
+function borrarTodas() {
+    if (tareas.length === 0) {
+        alert("No hay nada que borrar");
+        return;
+    }
+    let confirmar = confirm(`¿Borrar las ${tareas.length} tareas?`);
+    if (confirmar) {
+        tareas = [];
+        guardarEnLocalStorage();
+        renderizarTareas();
+        actualizarEstadisticas();
+    }
+}
+
+// 15. INICIO DE LA APP
+function iniciarApp() {
+    console.log("StudentFlow iniciado ✅");
+    console.log("Tienes " + tareas.length + " tareas guardadas");
+    renderizarTareas();
+    actualizarEstadisticas();
+}
+
+iniciarApp();
